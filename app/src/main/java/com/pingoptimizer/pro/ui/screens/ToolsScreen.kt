@@ -235,7 +235,7 @@ fun ToolsScreen() {
                     else -> "No forced overrides - your normal device settings apply."
                 },
                 color = TextSecondary, fontSize = 11.sp
-            }
+            )
 
             Spacer(modifier = Modifier.height(30.dp))
 
@@ -367,11 +367,15 @@ fun ToolsScreen() {
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Thermal Sync v2", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("CPU/GPU Throttle Control", color = TextSecondary, fontSize = 12.sp)
+                    Text(
+                        if (thermalSupported) thermalStatusLabel else "Requires Android 10+",
+                        color = TextSecondary, fontSize = 12.sp
+                    )
                 }
                 Switch(
-                    checked = thermalSync,
-                    onCheckedChange = { thermalSync = it },
+                    checked = thermalMonitoring,
+                    enabled = thermalSupported,
+                    onCheckedChange = { thermalMonitoring = it },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
                         checkedTrackColor = NeonCyan,
