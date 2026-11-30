@@ -41,7 +41,23 @@ jobs:
         run: rm -f local.properties
 
       - name: Build APK
-        run: gradle assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleDebug --stacktrace 2>&1 | tee build.log
+
+      - name: Save error log to build-logs branch
+        if: failure()
+        run: |
+          cp build.log /tmp/full.log
+          { grep -nE "^e: |error:|FAILED|What went wrong|Caused by" -A6 /tmp/full.log | head -300; echo; echo "=== TAIL ==="; tail -n 120 /tmp/full.log; } > /tmp/errors.txt
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git checkout --orphan build-logs
+          git rm -rf . -q
+          cp /tmp/errors.txt errors.txt
+          git add errors.txt
+          git commit -q -m "build errors for run ${{ github.run_number }}"
+          git push -f origin build-logs
 
       - name: Rename APK
         run: |
