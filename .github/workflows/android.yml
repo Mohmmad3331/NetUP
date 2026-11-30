@@ -24,11 +24,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK 34
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      # ubuntu-latest already ships with the Android SDK (ANDROID_HOME).
+      - name: Accept SDK licenses and install platform
+        run: |
+          SDKM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -n1)
+          yes | $SDKM --licenses > /dev/null || true
+          $SDKM "platforms;android-34" "build-tools;34.0.0" || true
 
       # The repo has no gradlew / gradle-wrapper.jar, so install Gradle directly.
       - name: Setup Gradle 8.4
