@@ -1,8 +1,14 @@
-
 name: Build NetUP APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -24,17 +30,33 @@ jobs:
       - name: Install Android SDK 34
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
+      # The repo has no gradlew / gradle-wrapper.jar, so install Gradle directly.
+      - name: Setup Gradle 8.4
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.4'
+
       - name: Remove local SDK settings
         run: rm -f local.properties
 
       - name: Build APK
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+        run: gradle assembleDebug --stacktrace
 
-      - name: Upload APK
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/*.apk dist/NetUP.apk
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: NetUP-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: dist/NetUP.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: NetUP build ${{ github.run_number }}
+          files: dist/NetUP.apk
